@@ -1,0 +1,34 @@
+apiVersion: hops.ops.com.ai/v1alpha1
+kind: Organization
+metadata:
+  name: hops
+  namespace: default
+spec:
+  displayName: Hops
+  aws:
+    enabled: true
+    region: us-east-2
+    identityStoreId: d-1234567890
+    instanceArn: arn:aws:sso:::instance/ssoins-1234567890abcdef
+    providerConfigRef:
+      name: aws-identity
+      kind: ProviderConfig
+  zitadel:
+    enabled: true
+    orgId: "373268222482392664"
+    projectId: "373410628280264299"
+    providerConfigRef:
+      name: zitadel
+      kind: ProviderConfig
+  github:
+    enabled: true
+    orgName: hops-ops
+    defaultPrivacy: closed
+    defaultRepositoryPermission: pull
+    providerConfigRef:
+      name: github
+      kind: ProviderConfig
+  defaults:
+    github:
+      membershipRole: member
+      teamRole: member

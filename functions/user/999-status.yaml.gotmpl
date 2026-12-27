@@ -1,0 +1,22 @@
+# code: language=yaml
+
+{{- $xr := getCompositeResource . }}
+---
+apiVersion: {{ $xr.apiVersion }}
+kind: {{ $xr.kind }}
+status:
+  enabled: {{ $state.enabled }}
+  email: {{ $state.email | quote }}
+  teams: {{ $state.teams | toJson }}
+  aws:
+    enabled: {{ $state.aws.enabled }}
+    userId: {{ $state.observed.awsUserId | default "" | quote }}
+    username: {{ $state.aws.username | quote }}
+  zitadel:
+    enabled: {{ $state.zitadel.enabled }}
+    userId: {{ $state.observed.zitadelUserId | default "" | quote }}
+    loginName: {{ $state.observed.zitadelLoginName | default "" | quote }}
+  github:
+    enabled: {{ $state.github.enabled }}
+    username: {{ $state.githubUsername | quote }}
+    membershipActive: {{ and $state.enabled $state.github.enabled $state.observed.githubMembershipReady }}

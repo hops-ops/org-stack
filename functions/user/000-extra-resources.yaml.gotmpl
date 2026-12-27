@@ -1,0 +1,36 @@
+# code: language=yaml
+#
+# Resolve Organization bindings and Team XRs so memberships can use observed
+# group IDs, GitHub slugs, and Zitadel role keys.
+#
+
+{{- $xr := getCompositeResource . }}
+{{- $spec := $xr.spec | default dict }}
+{{- $namespace := $xr.metadata.namespace | default "default" }}
+{{- $orgRef := $spec.organizationRef | default dict }}
+{{- $teams := $spec.teams | default list }}
+
+{{- if or $orgRef.name (gt (len $teams) 0) }}
+apiVersion: meta.gotemplating.fn.crossplane.io/v1alpha1
+kind: ExtraResources
+requirements:
+  {{- if $orgRef.name }}
+  organization:
+    apiVersion: hops.ops.com.ai/v1alpha1
+    kind: Organization
+    matchName: {{ $orgRef.name | quote }}
+    namespace: {{ $orgRef.namespace | default $namespace | quote }}
+  {{- end }}
+  {{- range $team := $teams }}
+  {{ printf "team-%s" $team }}:
+    apiVersion: hops.ops.com.ai/v1alpha1
+    kind: Team
+    matchName: {{ $team | quote }}
+    namespace: {{ $namespace | quote }}
+  {{ printf "aws-group-%s" $team }}:
+    apiVersion: identitystore.aws.m.upbound.io/v1beta1
+    kind: Group
+    matchName: {{ printf "%s-aws-group" $team | quote }}
+    namespace: {{ $namespace | quote }}
+  {{- end }}
+{{- end }}

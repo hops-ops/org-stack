@@ -1,0 +1,26 @@
+# code: language=yaml
+
+{{- $xr := getCompositeResource . }}
+---
+apiVersion: {{ $xr.apiVersion }}
+kind: {{ $xr.kind }}
+status:
+  organization: {{ $state.organizationName | quote }}
+  parentTeam: {{ $state.parentTeam | quote }}
+  aws:
+    enabled: {{ $state.aws.enabled }}
+    groupName: {{ $state.aws.groupName | quote }}
+    groupId: {{ $state.observed.awsGroupId | default "" | quote }}
+    groupResourceName: {{ $state.aws.resourceName | quote }}
+  github:
+    enabled: {{ $state.github.enabled }}
+    teamName: {{ $state.github.teamName | quote }}
+    teamId: {{ $state.observed.githubTeamId | default "" | quote }}
+    slug: {{ $state.observed.githubSlug | default $state.name | quote }}
+    parentTeamId: {{ $state.parentTeamId | quote }}
+  zitadel:
+    enabled: {{ $state.zitadel.enabled }}
+    roleKey: {{ $state.zitadel.roleKey | quote }}
+    roleId: {{ $state.observed.zitadelRoleId | default "" | quote }}
+    projectId: {{ $state.zitadel.projectId | quote }}
+    orgId: {{ $state.zitadel.orgId | quote }}

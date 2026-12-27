@@ -1,0 +1,204 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: teams.hops.ops.com.ai
+spec:
+  group: hops.ops.com.ai
+  names:
+    kind: Team
+    plural: teams
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    served: true
+    referenceable: true
+    schema:
+      openAPIV3Schema:
+        type: object
+        description: |
+          Team composes identity groups and access grants across AWS Identity
+          Center, GitHub, and Zitadel. Teams may nest through parentTeam.
+        required:
+        - spec
+        properties:
+          spec:
+            type: object
+            description: Desired team identity and access.
+            properties:
+              organizationRef:
+                type: object
+                description: Reference to the Organization XR that binds identity systems.
+                properties:
+                  name:
+                    type: string
+                    minLength: 1
+                  namespace:
+                    type: string
+                required:
+                - name
+              displayName:
+                type: string
+                description: Display name used for AWS groups, GitHub teams, and Zitadel roles.
+              description:
+                type: string
+              parentTeam:
+                type: string
+                description: Parent Team XR name. Nested GitHub teams set parentTeamId from the parent slug or observed ID.
+              parentTeamId:
+                type: string
+                description: Explicit GitHub parent team ID or slug. Overrides parentTeam lookup.
+              labels:
+                type: object
+                additionalProperties:
+                  type: string
+                x-kubernetes-preserve-unknown-fields: true
+              managementPolicies:
+                type: array
+                items:
+                  type: string
+                default:
+                - "*"
+              aws:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  region:
+                    type: string
+                  identityStoreId:
+                    type: string
+                  instanceArn:
+                    type: string
+                  groupName:
+                    type: string
+                    description: Identity Store group display name. Defaults to displayName or metadata.name.
+                  groupExternalName:
+                    type: string
+                    description: Existing Identity Store group ID to adopt.
+                  providerConfigRef:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      kind:
+                        type: string
+                        default: ProviderConfig
+                  permissionSetAssignments:
+                    type: array
+                    description: Account assignments of existing permission sets to this team's Identity Store group.
+                    items:
+                      type: object
+                      required:
+                      - permissionSetArn
+                      - accountIds
+                      properties:
+                        permissionSetArn:
+                          type: string
+                        accountIds:
+                          type: array
+                          items:
+                            type: string
+              github:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  name:
+                    type: string
+                    description: GitHub team name. Defaults to displayName or metadata.name.
+                  privacy:
+                    type: string
+                    enum:
+                    - closed
+                    - secret
+                  providerConfigRef:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      kind:
+                        type: string
+                        default: ProviderConfig
+                  repositories:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - name
+                      properties:
+                        name:
+                          type: string
+                        permission:
+                          type: string
+                          description: pull, triage, push, maintain, admin, or a custom repository role.
+              zitadel:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  orgId:
+                    type: string
+                  projectId:
+                    type: string
+                  roleKey:
+                    type: string
+                    description: Project role key granted to team members. Defaults to metadata.name.
+                  roleDisplayName:
+                    type: string
+                  roleGroup:
+                    type: string
+                    description: Zitadel role group used for UI grouping. Defaults to metadata.name.
+                  providerConfigRef:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      kind:
+                        type: string
+                        default: ProviderConfig
+          status:
+            type: object
+            properties:
+              ready:
+                type: boolean
+              organization:
+                type: string
+              parentTeam:
+                type: string
+              aws:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  groupName:
+                    type: string
+                  groupId:
+                    type: string
+                  groupResourceName:
+                    type: string
+              github:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  teamName:
+                    type: string
+                  teamId:
+                    type: string
+                  slug:
+                    type: string
+                  parentTeamId:
+                    type: string
+              zitadel:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  roleKey:
+                    type: string
+                  roleId:
+                    type: string
+                  projectId:
+                    type: string
+                  orgId:
+                    type: string

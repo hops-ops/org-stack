@@ -1,0 +1,40 @@
+apiVersion: hops.ops.com.ai/v1alpha1
+kind: User
+metadata:
+  name: alice
+  namespace: default
+spec:
+  organizationRef:
+    name: hops
+  email: alice@example.com
+  firstName: Alice
+  lastName: Example
+  displayName: Alice Example
+  githubUsername: alice-example
+  enabled: false
+  teams:
+    - platform
+    - platform-sre
+  aws:
+    enabled: true
+    region: us-east-2
+    identityStoreId: d-1234567890
+    providerConfigRef:
+      name: aws-identity
+      kind: ProviderConfig
+    groupIds:
+      platform: "group-platform"
+      platform-sre: "group-platform-sre"
+  zitadel:
+    enabled: true
+    orgId: "373268222482392664"
+    projectId: "373410628280264299"
+    humanUserId: "zitadel-alice"
+    providerConfigRef:
+      name: zitadel
+      kind: ProviderConfig
+  github:
+    enabled: true
+    providerConfigRef:
+      name: github
+      kind: ProviderConfig

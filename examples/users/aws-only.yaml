@@ -1,0 +1,28 @@
+apiVersion: hops.ops.com.ai/v1alpha1
+kind: User
+metadata:
+  name: bob
+  namespace: default
+spec:
+  organizationRef:
+    name: hops
+  email: bob@example.com
+  firstName: Bob
+  lastName: Example
+  displayName: Bob Example
+  enabled: true
+  teams:
+    - platform
+  aws:
+    enabled: true
+    region: us-east-2
+    identityStoreId: d-1234567890
+    providerConfigRef:
+      name: aws-identity
+      kind: ProviderConfig
+    groupIds:
+      platform: "group-platform"
+  zitadel:
+    enabled: false
+  github:
+    enabled: false

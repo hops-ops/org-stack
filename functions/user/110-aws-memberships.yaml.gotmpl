@@ -1,0 +1,31 @@
+# code: language=yaml
+#
+# Soft offboard (enabled=false) omits group memberships while the Identity
+# Store user remains.
+#
+
+{{- if and $state.enabled $state.aws.enabled (ne $state.aws.identityStoreId "") (ne $state.aws.region "") }}
+  {{- range $team := $state.teamBindings }}
+    {{- if $team.awsGroupId }}
+---
+apiVersion: identitystore.aws.m.upbound.io/v1beta1
+kind: GroupMembership
+metadata:
+  name: {{ printf "%s-aws-membership-%s" $state.name $team.name }}
+  annotations:
+    {{ setResourceNameAnnotation (printf "aws-membership-%s" $team.name) }}
+  labels: {{ $state.labels | toJson }}
+spec:
+  managementPolicies: {{ $state.managementPolicies | toJson }}
+  forProvider:
+    identityStoreId: {{ $state.aws.identityStoreId | quote }}
+    groupId: {{ $team.awsGroupId | quote }}
+    memberIdRef:
+      name: {{ $state.aws.resourceName | quote }}
+    region: {{ $state.aws.region | quote }}
+  providerConfigRef:
+    name: {{ $state.aws.providerConfigRef.name | quote }}
+    kind: {{ $state.aws.providerConfigRef.kind | quote }}
+    {{- end }}
+  {{- end }}
+{{- end }}

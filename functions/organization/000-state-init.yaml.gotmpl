@@ -1,0 +1,77 @@
+# code: language=yaml
+#
+# Initialize Organization binding state. This XR creates no external resources.
+#
+
+{{- $xr := getCompositeResource . }}
+{{- $spec := $xr.spec | default dict }}
+{{- $metadata := $xr.metadata | default dict }}
+{{- $name := $metadata.name }}
+
+{{- $aws := $spec.aws | default dict }}
+{{- $zitadel := $spec.zitadel | default dict }}
+{{- $github := $spec.github | default dict }}
+{{- $defaults := $spec.defaults | default dict }}
+{{- $defaultAws := $defaults.aws | default dict }}
+{{- $defaultZitadel := $defaults.zitadel | default dict }}
+{{- $defaultGithub := $defaults.github | default dict }}
+
+{{- $awsEnabled := true }}
+{{- if hasKey $aws "enabled" }}{{- $awsEnabled = $aws.enabled }}{{- end }}
+{{- $zitadelEnabled := true }}
+{{- if hasKey $zitadel "enabled" }}{{- $zitadelEnabled = $zitadel.enabled }}{{- end }}
+{{- $githubEnabled := true }}
+{{- if hasKey $github "enabled" }}{{- $githubEnabled = $github.enabled }}{{- end }}
+
+{{- $awsPC := $aws.providerConfigRef | default dict }}
+{{- $zitadelPC := $zitadel.providerConfigRef | default dict }}
+{{- $githubPC := $github.providerConfigRef | default dict }}
+
+{{- $defaultLabels := dict
+  "hops.ops.com.ai/managed" "true"
+  "hops.ops.com.ai/organization" $name
+}}
+
+{{- $state := dict
+  "name" $name
+  "displayName" ($spec.displayName | default $name)
+  "labels" (merge (dict) $defaultLabels ($spec.labels | default dict))
+  "managementPolicies" ($spec.managementPolicies | default (list "*"))
+  "aws" (dict
+    "enabled" $awsEnabled
+    "region" ($aws.region | default "")
+    "identityStoreId" ($aws.identityStoreId | default "")
+    "instanceArn" ($aws.instanceArn | default "")
+    "providerConfigRef" (dict
+      "name" ($awsPC.name | default "default")
+      "kind" ($awsPC.kind | default "ProviderConfig")
+    )
+  )
+  "zitadel" (dict
+    "enabled" $zitadelEnabled
+    "orgId" ($zitadel.orgId | default "")
+    "projectId" ($zitadel.projectId | default "")
+    "providerConfigRef" (dict
+      "name" ($zitadelPC.name | default "default")
+      "kind" ($zitadelPC.kind | default "ProviderConfig")
+    )
+  )
+  "github" (dict
+    "enabled" $githubEnabled
+    "orgName" ($github.orgName | default "")
+    "defaultPrivacy" ($github.defaultPrivacy | default "closed")
+    "defaultRepositoryPermission" ($github.defaultRepositoryPermission | default "pull")
+    "providerConfigRef" (dict
+      "name" ($githubPC.name | default "default")
+      "kind" ($githubPC.kind | default "ProviderConfig")
+    )
+  )
+  "defaults" (dict
+    "awsEnabled" (ternary false true (and (hasKey $defaultAws "enabled") (not $defaultAws.enabled)))
+    "zitadelEnabled" (ternary false true (and (hasKey $defaultZitadel "enabled") (not $defaultZitadel.enabled)))
+    "githubEnabled" (ternary false true (and (hasKey $defaultGithub "enabled") (not $defaultGithub.enabled)))
+    "githubMembershipRole" ($defaultGithub.membershipRole | default "member")
+    "githubTeamRole" ($defaultGithub.teamRole | default "member")
+  )
+  "status" (dict)
+}}

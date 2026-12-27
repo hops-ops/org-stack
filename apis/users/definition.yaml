@@ -1,0 +1,206 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: users.hops.ops.com.ai
+spec:
+  group: hops.ops.com.ai
+  names:
+    kind: User
+    plural: users
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    served: true
+    referenceable: true
+    schema:
+      openAPIV3Schema:
+        type: object
+        description: |
+          User represents one human across AWS Identity Center, Zitadel, and
+          GitHub. v1 creates AWS Identity Store users matched by email to
+          Zitadel users. enabled=false is a soft offboard that revokes
+          memberships and grants while preserving the underlying accounts.
+          Deleting the User XR deletes the managed accounts and memberships.
+        required:
+        - spec
+        properties:
+          spec:
+            type: object
+            required:
+            - email
+            - firstName
+            - lastName
+            properties:
+              organizationRef:
+                type: object
+                properties:
+                  name:
+                    type: string
+                    minLength: 1
+                  namespace:
+                    type: string
+                required:
+                - name
+              email:
+                type: string
+                minLength: 1
+              firstName:
+                type: string
+                minLength: 1
+              lastName:
+                type: string
+                minLength: 1
+              displayName:
+                type: string
+              githubUsername:
+                type: string
+                description: GitHub login. Required when GitHub access is enabled.
+              enabled:
+                type: boolean
+                description: When false, memberships and grants are revoked and accounts are preserved.
+                default: true
+              teams:
+                type: array
+                description: Team XR names this user belongs to.
+                items:
+                  type: string
+              labels:
+                type: object
+                additionalProperties:
+                  type: string
+                x-kubernetes-preserve-unknown-fields: true
+              managementPolicies:
+                type: array
+                items:
+                  type: string
+                default:
+                - "*"
+              aws:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  username:
+                    type: string
+                    description: Identity Store userName. Defaults to email.
+                  userExternalName:
+                    type: string
+                    description: Existing Identity Store user ID to adopt.
+                  region:
+                    type: string
+                  identityStoreId:
+                    type: string
+                  providerConfigRef:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      kind:
+                        type: string
+                        default: ProviderConfig
+                  groupIds:
+                    type: object
+                    description: Optional map of team name to Identity Store group ID.
+                    additionalProperties:
+                      type: string
+                    x-kubernetes-preserve-unknown-fields: true
+              zitadel:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  userName:
+                    type: string
+                    description: Zitadel username. Defaults to email.
+                  humanUserId:
+                    type: string
+                    description: Existing Zitadel user UUID to adopt.
+                  orgId:
+                    type: string
+                  projectId:
+                    type: string
+                  roles:
+                    type: array
+                    description: Optional role key override. Defaults to the Zitadel role keys of spec.teams.
+                    items:
+                      type: string
+                  providerConfigRef:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      kind:
+                        type: string
+                        default: ProviderConfig
+                  isEmailVerified:
+                    type: boolean
+                    default: true
+              github:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  membershipRole:
+                    type: string
+                    enum:
+                    - member
+                    - admin
+                  teamRole:
+                    type: string
+                    enum:
+                    - member
+                    - maintainer
+                  teamIds:
+                    type: object
+                    description: Optional map of team name to GitHub team ID or slug.
+                    additionalProperties:
+                      type: string
+                    x-kubernetes-preserve-unknown-fields: true
+                  providerConfigRef:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      kind:
+                        type: string
+                        default: ProviderConfig
+          status:
+            type: object
+            properties:
+              ready:
+                type: boolean
+              enabled:
+                type: boolean
+              email:
+                type: string
+              teams:
+                type: array
+                items:
+                  type: string
+              aws:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  userId:
+                    type: string
+                  username:
+                    type: string
+              zitadel:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  userId:
+                    type: string
+                  loginName:
+                    type: string
+              github:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  username:
+                    type: string
+                  membershipActive:
+                    type: boolean

@@ -1,0 +1,31 @@
+# code: language=yaml
+#
+# Request Organization and optional parent Team so nested teams and inherited
+# provider bindings can resolve without copying generated IDs into GitOps.
+#
+
+{{- $xr := getCompositeResource . }}
+{{- $spec := $xr.spec | default dict }}
+{{- $namespace := $xr.metadata.namespace | default "default" }}
+{{- $orgRef := $spec.organizationRef | default dict }}
+{{- $parentTeam := $spec.parentTeam | default "" }}
+
+{{- if or $orgRef.name $parentTeam }}
+apiVersion: meta.gotemplating.fn.crossplane.io/v1alpha1
+kind: ExtraResources
+requirements:
+  {{- if $orgRef.name }}
+  organization:
+    apiVersion: hops.ops.com.ai/v1alpha1
+    kind: Organization
+    matchName: {{ $orgRef.name | quote }}
+    namespace: {{ $orgRef.namespace | default $namespace | quote }}
+  {{- end }}
+  {{- if $parentTeam }}
+  parent-team:
+    apiVersion: hops.ops.com.ai/v1alpha1
+    kind: Team
+    matchName: {{ $parentTeam | quote }}
+    namespace: {{ $namespace | quote }}
+  {{- end }}
+{{- end }}

@@ -1,0 +1,28 @@
+# code: language=yaml
+#
+# Zitadel has no first-class nested groups in provider-upjet-zitadel. Team
+# membership is modeled as a project role whose group field carries the team
+# name, then User grants that role key.
+#
+
+{{- if and $state.zitadel.enabled (ne $state.zitadel.orgId "") (ne $state.zitadel.projectId "") }}
+---
+apiVersion: project.zitadel.m.crossplane.io/v1alpha1
+kind: Role
+metadata:
+  name: {{ $state.zitadel.resourceName }}
+  annotations:
+    {{ setResourceNameAnnotation "zitadel-role" }}
+  labels: {{ $state.labels | toJson }}
+spec:
+  managementPolicies: {{ $state.managementPolicies | toJson }}
+  forProvider:
+    orgId: {{ $state.zitadel.orgId | quote }}
+    projectId: {{ $state.zitadel.projectId | quote }}
+    roleKey: {{ $state.zitadel.roleKey | quote }}
+    displayName: {{ $state.zitadel.roleDisplayName | quote }}
+    group: {{ $state.zitadel.roleGroup | quote }}
+  providerConfigRef:
+    name: {{ $state.zitadel.providerConfigRef.name | quote }}
+    kind: {{ $state.zitadel.providerConfigRef.kind | quote }}
+{{- end }}

@@ -1,0 +1,27 @@
+# code: language=yaml
+#
+# Soft offboard omits the project grant. userIdRef lets the grant follow the
+# composed HumanUser without waiting for a copied UUID.
+#
+
+{{- $userId := $state.observed.zitadelUserId | default $state.zitadel.humanUserId }}
+{{- if and $state.enabled $state.zitadel.enabled (ne $state.zitadel.orgId "") (ne $state.zitadel.projectId "") (gt (len $state.roleKeys) 0) (ne $userId "") }}
+---
+apiVersion: user.zitadel.m.crossplane.io/v1alpha1
+kind: Grant
+metadata:
+  name: {{ printf "%s-zitadel-grant" $state.name }}
+  annotations:
+    {{ setResourceNameAnnotation "zitadel-grant" }}
+  labels: {{ $state.labels | toJson }}
+spec:
+  managementPolicies: {{ $state.managementPolicies | toJson }}
+  forProvider:
+    orgId: {{ $state.zitadel.orgId | quote }}
+    projectId: {{ $state.zitadel.projectId | quote }}
+    userId: {{ $userId | quote }}
+    roleKeys: {{ $state.roleKeys | toJson }}
+  providerConfigRef:
+    name: {{ $state.zitadel.providerConfigRef.name | quote }}
+    kind: {{ $state.zitadel.providerConfigRef.kind | quote }}
+{{- end }}

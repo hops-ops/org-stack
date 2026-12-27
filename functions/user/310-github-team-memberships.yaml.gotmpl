@@ -1,0 +1,23 @@
+# code: language=yaml
+
+{{- if and $state.enabled $state.github.enabled (ne $state.githubUsername "") }}
+  {{- range $team := $state.teamBindings }}
+---
+apiVersion: team.github.m.upbound.io/v1alpha1
+kind: TeamMembership
+metadata:
+  name: {{ printf "%s-github-team-%s" $state.name $team.name }}
+  annotations:
+    {{ setResourceNameAnnotation (printf "github-team-membership-%s" $team.name) }}
+  labels: {{ $state.labels | toJson }}
+spec:
+  managementPolicies: {{ $state.managementPolicies | toJson }}
+  forProvider:
+    username: {{ $state.githubUsername | quote }}
+    teamId: {{ $team.githubTeamId | quote }}
+    role: {{ $state.github.teamRole | quote }}
+  providerConfigRef:
+    name: {{ $state.github.providerConfigRef.name | quote }}
+    kind: {{ $state.github.providerConfigRef.kind | quote }}
+  {{- end }}
+{{- end }}
