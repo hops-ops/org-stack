@@ -1,0 +1,32 @@
+# code: language=yaml
+
+{{- $xr := getCompositeResource . }}
+---
+apiVersion: {{ $xr.apiVersion }}
+kind: {{ $xr.kind }}
+status:
+  ready: {{ $state.status.ready }}
+  displayName: {{ $state.displayName | quote }}
+  aws:
+    enabled: {{ $state.aws.enabled }}
+    region: {{ $state.aws.region | quote }}
+    identityStoreId: {{ $state.aws.identityStoreId | quote }}
+    instanceArn: {{ $state.aws.instanceArn | quote }}
+    providerConfigRef:
+      name: {{ $state.aws.providerConfigRef.name | quote }}
+      kind: {{ $state.aws.providerConfigRef.kind | quote }}
+  zitadel:
+    enabled: {{ $state.zitadel.enabled }}
+    orgId: {{ $state.zitadel.orgId | quote }}
+    projectId: {{ $state.zitadel.projectId | quote }}
+    providerConfigRef:
+      name: {{ $state.zitadel.providerConfigRef.name | quote }}
+      kind: {{ $state.zitadel.providerConfigRef.kind | quote }}
+  github:
+    enabled: {{ $state.github.enabled }}
+    orgName: {{ $state.github.orgName | quote }}
+    defaultPrivacy: {{ $state.github.defaultPrivacy | quote }}
+    defaultRepositoryPermission: {{ $state.github.defaultRepositoryPermission | quote }}
+    providerConfigRef:
+      name: {{ $state.github.providerConfigRef.name | quote }}
+      kind: {{ $state.github.providerConfigRef.kind | quote }}

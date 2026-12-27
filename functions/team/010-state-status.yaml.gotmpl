@@ -1,0 +1,17 @@
+# code: language=yaml
+
+{{- $observed := $.observed.resources | default dict }}
+
+{{- $groupEntry := get $observed "aws-group" | default dict }}
+{{- $groupAt := ((($groupEntry.resource | default dict).status | default dict).atProvider | default dict) }}
+{{- $githubEntry := get $observed "github-team" | default dict }}
+{{- $githubAt := ((($githubEntry.resource | default dict).status | default dict).atProvider | default dict) }}
+{{- $roleEntry := get $observed "zitadel-role" | default dict }}
+{{- $roleAt := ((($roleEntry.resource | default dict).status | default dict).atProvider | default dict) }}
+
+{{- $state = set $state "observed" (dict
+  "awsGroupId" (coalesce $groupAt.id $groupAt.groupId "")
+  "githubTeamId" ($githubAt.id | default "")
+  "githubSlug" ($githubAt.slug | default "")
+  "zitadelRoleId" ($roleAt.id | default "")
+) }}

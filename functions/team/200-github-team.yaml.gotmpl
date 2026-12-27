@@ -1,0 +1,26 @@
+# code: language=yaml
+
+{{- if $state.github.enabled }}
+---
+apiVersion: team.github.m.upbound.io/v1alpha1
+kind: Team
+metadata:
+  name: {{ $state.github.resourceName }}
+  annotations:
+    {{ setResourceNameAnnotation "github-team" }}
+  labels: {{ $state.labels | toJson }}
+spec:
+  managementPolicies: {{ $state.managementPolicies | toJson }}
+  forProvider:
+    name: {{ $state.github.teamName | quote }}
+    privacy: {{ $state.github.privacy | quote }}
+    {{- if $state.description }}
+    description: {{ $state.description | quote }}
+    {{- end }}
+    {{- if $state.parentTeamId }}
+    parentTeamId: {{ $state.parentTeamId | quote }}
+    {{- end }}
+  providerConfigRef:
+    name: {{ $state.github.providerConfigRef.name | quote }}
+    kind: {{ $state.github.providerConfigRef.kind | quote }}
+{{- end }}

@@ -1,0 +1,25 @@
+# code: language=yaml
+
+{{- if $state.github.enabled }}
+  {{- range $repo := $state.github.repositories }}
+    {{- $repoSlug := regexReplaceAll "[^a-z0-9-]" (lower $repo.name) "-" }}
+---
+apiVersion: team.github.m.upbound.io/v1alpha1
+kind: TeamRepository
+metadata:
+  name: {{ printf "%s-github-repo-%s" $state.name $repoSlug }}
+  annotations:
+    {{ setResourceNameAnnotation (printf "github-repo-%s" $repoSlug) }}
+  labels: {{ $state.labels | toJson }}
+spec:
+  managementPolicies: {{ $state.managementPolicies | toJson }}
+  forProvider:
+    repository: {{ $repo.name | quote }}
+    permission: {{ $repo.permission | default $state.github.defaultPermission | quote }}
+    teamIdRef:
+      name: {{ $state.github.resourceName | quote }}
+  providerConfigRef:
+    name: {{ $state.github.providerConfigRef.name | quote }}
+    kind: {{ $state.github.providerConfigRef.kind | quote }}
+  {{- end }}
+{{- end }}

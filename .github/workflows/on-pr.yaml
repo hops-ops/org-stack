@@ -1,0 +1,54 @@
+name: on-pr
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - labeled
+      - opened
+      - reopened
+      - synchronize
+    paths:
+      - 'renovate.json'
+      - '.github/workflows/**'
+      - '.gitops/**'
+      - 'apis/**'
+      - 'examples/**'
+      - 'tests/**'
+      - 'functions/**'
+      - 'upbound.yaml'
+
+permissions:
+  packages: write
+  contents: write
+  issues: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  validate:
+    uses: hops-ops/workflows-crossplane/.github/workflows/validate.yaml@v3.2.0
+    with:
+      examples: |
+        [
+          { "example": "examples/organizations/standard.yaml", "api_path": "apis/organizations" },
+          { "example": "examples/teams/platform.yaml", "api_path": "apis/teams" },
+          { "example": "examples/teams/platform-sre.yaml", "api_path": "apis/teams" },
+          { "example": "examples/users/active.yaml", "api_path": "apis/users" },
+          { "example": "examples/users/aws-only.yaml", "api_path": "apis/users" },
+          { "example": "examples/users/offboarded.yaml", "api_path": "apis/users" }
+        ]
+      error_on_missing_schemas: true
+
+  test:
+    uses: hops-ops/workflows-crossplane/.github/workflows/test.yaml@v3.2.0
+
+  publish:
+    needs:
+      - validate
+      - test
+    uses: hops-ops/workflows-crossplane/.github/workflows/publish.yaml@v3.2.0
+    secrets: inherit
+    with:
+      tag: pr-${{ github.event.pull_request.number }}-${{ github.sha }}

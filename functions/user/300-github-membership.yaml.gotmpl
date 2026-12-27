@@ -1,0 +1,24 @@
+# code: language=yaml
+#
+# GitHub users already exist independently. Org Membership is treated as
+# access: enabled=false removes it while leaving the GitHub account intact.
+#
+
+{{- if and $state.enabled $state.github.enabled (ne $state.githubUsername "") }}
+---
+apiVersion: user.github.m.upbound.io/v1alpha1
+kind: Membership
+metadata:
+  name: {{ $state.github.resourceName }}
+  annotations:
+    {{ setResourceNameAnnotation "github-membership" }}
+  labels: {{ $state.labels | toJson }}
+spec:
+  managementPolicies: {{ $state.managementPolicies | toJson }}
+  forProvider:
+    username: {{ $state.githubUsername | quote }}
+    role: {{ $state.github.membershipRole | quote }}
+  providerConfigRef:
+    name: {{ $state.github.providerConfigRef.name | quote }}
+    kind: {{ $state.github.providerConfigRef.kind | quote }}
+{{- end }}

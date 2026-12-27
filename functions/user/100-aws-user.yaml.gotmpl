@@ -1,0 +1,36 @@
+# code: language=yaml
+#
+# v1 AWS sign-in: create Identity Store users directly, matched by email to
+# the Zitadel user. No SAML/SCIM federation is composed.
+#
+
+{{- if and $state.aws.enabled (ne $state.aws.identityStoreId "") (ne $state.aws.region "") }}
+---
+apiVersion: identitystore.aws.m.upbound.io/v1beta1
+kind: User
+metadata:
+  name: {{ $state.aws.resourceName }}
+  annotations:
+    {{ setResourceNameAnnotation "aws-user" }}
+    {{- if $state.aws.userExternalName }}
+    crossplane.io/external-name: {{ $state.aws.userExternalName | quote }}
+    {{- end }}
+  labels: {{ $state.labels | toJson }}
+spec:
+  managementPolicies: {{ $state.managementPolicies | toJson }}
+  forProvider:
+    identityStoreId: {{ $state.aws.identityStoreId | quote }}
+    userName: {{ $state.aws.username | quote }}
+    displayName: {{ $state.displayName | quote }}
+    region: {{ $state.aws.region | quote }}
+    name:
+      givenName: {{ $state.firstName | quote }}
+      familyName: {{ $state.lastName | quote }}
+    emails:
+      value: {{ $state.email | quote }}
+      type: work
+      primary: true
+  providerConfigRef:
+    name: {{ $state.aws.providerConfigRef.name | quote }}
+    kind: {{ $state.aws.providerConfigRef.kind | quote }}
+{{- end }}

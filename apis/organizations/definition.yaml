@@ -1,0 +1,220 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: organizations.hops.ops.com.ai
+spec:
+  group: hops.ops.com.ai
+  names:
+    kind: Organization
+    plural: organizations
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    served: true
+    referenceable: true
+    schema:
+      openAPIV3Schema:
+        type: object
+        description: |
+          Organization is the declarative binding point for Teams and Users.
+          It references an existing AWS Identity Center instance, an existing
+          Zitadel organization and project, and an existing GitHub organization.
+          It creates no external infrastructure.
+        required:
+        - spec
+        properties:
+          spec:
+            type: object
+            description: Desired organization identity bindings and defaults.
+            properties:
+              displayName:
+                type: string
+                description: Human-readable organization name. Defaults to metadata.name.
+              labels:
+                type: object
+                description: Custom labels merged with hops defaults.
+                additionalProperties:
+                  type: string
+                x-kubernetes-preserve-unknown-fields: true
+              managementPolicies:
+                type: array
+                description: Default managementPolicies inherited by Team and User compositions.
+                items:
+                  type: string
+                default:
+                - "*"
+              aws:
+                type: object
+                description: Existing AWS IAM Identity Center binding.
+                properties:
+                  enabled:
+                    type: boolean
+                    default: true
+                  region:
+                    type: string
+                    description: AWS region for Identity Store and SSO Admin resources.
+                  identityStoreId:
+                    type: string
+                    description: Identity Store ID, for example d-1234567890.
+                  instanceArn:
+                    type: string
+                    description: Identity Center instance ARN.
+                  providerConfigRef:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      kind:
+                        type: string
+                        default: ProviderConfig
+                        enum:
+                        - ProviderConfig
+                        - ClusterProviderConfig
+              zitadel:
+                type: object
+                description: Existing Zitadel organization and project binding.
+                properties:
+                  enabled:
+                    type: boolean
+                    default: true
+                  orgId:
+                    type: string
+                    description: Zitadel organization UUID.
+                  projectId:
+                    type: string
+                    description: Zitadel project UUID that owns team role keys.
+                  providerConfigRef:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      kind:
+                        type: string
+                        default: ProviderConfig
+                        enum:
+                        - ProviderConfig
+                        - ClusterProviderConfig
+              github:
+                type: object
+                description: Existing GitHub organization binding.
+                properties:
+                  enabled:
+                    type: boolean
+                    default: true
+                  orgName:
+                    type: string
+                    description: GitHub organization login. ProviderConfig credentials select the org.
+                  defaultPrivacy:
+                    type: string
+                    enum:
+                    - closed
+                    - secret
+                    default: closed
+                  defaultRepositoryPermission:
+                    type: string
+                    default: pull
+                  providerConfigRef:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      kind:
+                        type: string
+                        default: ProviderConfig
+                        enum:
+                        - ProviderConfig
+                        - ClusterProviderConfig
+              defaults:
+                type: object
+                description: Org-wide defaults inherited by Teams and Users.
+                properties:
+                  aws:
+                    type: object
+                    properties:
+                      enabled:
+                        type: boolean
+                        default: true
+                  zitadel:
+                    type: object
+                    properties:
+                      enabled:
+                        type: boolean
+                        default: true
+                  github:
+                    type: object
+                    properties:
+                      enabled:
+                        type: boolean
+                        default: true
+                      membershipRole:
+                        type: string
+                        enum:
+                        - member
+                        - admin
+                        default: member
+                      teamRole:
+                        type: string
+                        enum:
+                        - member
+                        - maintainer
+                        default: member
+          status:
+            type: object
+            description: Observed organization binding values for Team and User references.
+            properties:
+              ready:
+                type: boolean
+              displayName:
+                type: string
+              aws:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  region:
+                    type: string
+                  identityStoreId:
+                    type: string
+                  instanceArn:
+                    type: string
+                  providerConfigRef:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      kind:
+                        type: string
+              zitadel:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  orgId:
+                    type: string
+                  projectId:
+                    type: string
+                  providerConfigRef:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      kind:
+                        type: string
+              github:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  orgName:
+                    type: string
+                  defaultPrivacy:
+                    type: string
+                  defaultRepositoryPermission:
+                    type: string
+                  providerConfigRef:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      kind:
+                        type: string

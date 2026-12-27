@@ -1,0 +1,20 @@
+# code: language=yaml
+
+{{- $observed := $.observed.resources | default dict }}
+
+{{- $awsEntry := get $observed "aws-user" | default dict }}
+{{- $awsAt := ((($awsEntry.resource | default dict).status | default dict).atProvider | default dict) }}
+{{- $zitadelEntry := get $observed "zitadel-user" | default dict }}
+{{- $zitadelAt := ((($zitadelEntry.resource | default dict).status | default dict).atProvider | default dict) }}
+{{- $githubEntry := get $observed "github-membership" | default dict }}
+{{- $githubReady := false }}
+{{- range ((($githubEntry.resource | default dict).status | default dict).conditions | default list) }}
+  {{- if and (eq .type "Ready") (eq .status "True") }}{{- $githubReady = true }}{{- end }}
+{{- end }}
+
+{{- $state = set $state "observed" (dict
+  "awsUserId" (coalesce $awsAt.id $awsAt.userId "")
+  "zitadelUserId" (coalesce $zitadelAt.id $zitadelAt.userId "")
+  "zitadelLoginName" ($zitadelAt.preferredLoginName | default "")
+  "githubMembershipReady" $githubReady
+) }}

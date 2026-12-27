@@ -1,0 +1,28 @@
+# code: language=yaml
+
+{{- if and $state.zitadel.enabled (ne $state.zitadel.orgId "") }}
+---
+apiVersion: user.zitadel.m.crossplane.io/v1alpha1
+kind: HumanUser
+metadata:
+  name: {{ $state.zitadel.resourceName }}
+  annotations:
+    {{ setResourceNameAnnotation "zitadel-user" }}
+    {{- if $state.zitadel.humanUserId }}
+    crossplane.io/external-name: {{ $state.zitadel.humanUserId | quote }}
+    {{- end }}
+  labels: {{ $state.labels | toJson }}
+spec:
+  managementPolicies: {{ $state.managementPolicies | toJson }}
+  forProvider:
+    orgId: {{ $state.zitadel.orgId | quote }}
+    userName: {{ $state.zitadel.userName | quote }}
+    firstName: {{ $state.firstName | quote }}
+    lastName: {{ $state.lastName | quote }}
+    email: {{ $state.email | quote }}
+    displayName: {{ $state.displayName | quote }}
+    isEmailVerified: {{ $state.zitadel.isEmailVerified }}
+  providerConfigRef:
+    name: {{ $state.zitadel.providerConfigRef.name | quote }}
+    kind: {{ $state.zitadel.providerConfigRef.kind | quote }}
+{{- end }}

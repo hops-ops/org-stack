@@ -1,0 +1,32 @@
+# code: language=yaml
+
+{{- if and $state.aws.enabled (ne $state.aws.instanceArn "") (ne $state.aws.region "") }}
+  {{- range $assignment := $state.aws.permissionSetAssignments }}
+    {{- range $accountId := $assignment.accountIds }}
+      {{- $psParts := splitList "/" $assignment.permissionSetArn }}
+      {{- $psSlug := regexReplaceAll "[^a-z0-9-]" (lower (last $psParts)) "-" }}
+---
+apiVersion: ssoadmin.aws.m.upbound.io/v1beta1
+kind: AccountAssignment
+metadata:
+  name: {{ printf "%s-aws-%s-%s" $state.name $accountId $psSlug }}
+  annotations:
+    {{ setResourceNameAnnotation (printf "aws-assign-%s-%s" $accountId $psSlug) }}
+  labels: {{ $state.labels | toJson }}
+spec:
+  managementPolicies: {{ $state.managementPolicies | toJson }}
+  forProvider:
+    instanceArn: {{ $state.aws.instanceArn | quote }}
+    permissionSetArn: {{ $assignment.permissionSetArn | quote }}
+    principalType: GROUP
+    principalIdFromGroupRef:
+      name: {{ $state.aws.resourceName | quote }}
+    targetId: {{ $accountId | quote }}
+    targetType: AWS_ACCOUNT
+    region: {{ $state.aws.region | quote }}
+  providerConfigRef:
+    name: {{ $state.aws.providerConfigRef.name | quote }}
+    kind: {{ $state.aws.providerConfigRef.kind | quote }}
+    {{- end }}
+  {{- end }}
+{{- end }}

@@ -1,0 +1,156 @@
+# code: language=yaml
+
+{{- $xr := getCompositeResource . }}
+{{- $spec := $xr.spec | default dict }}
+{{- $metadata := $xr.metadata | default dict }}
+{{- $name := $metadata.name }}
+{{- $namespace := $metadata.namespace | default "default" }}
+
+{{- $enabled := true }}
+{{- if hasKey $spec "enabled" }}{{- $enabled = $spec.enabled }}{{- end }}
+
+{{- $extra := get ($.context | default dict) "apiextensions.crossplane.io/extra-resources" | default dict }}
+
+{{- $org := dict }}
+{{- range ((get $extra "organization" | default dict).items | default list) }}
+  {{- $resource := . }}
+  {{- if hasKey $resource "resource" }}{{- $resource = $resource.resource | default dict }}{{- end }}
+  {{- $org = $resource }}
+{{- end }}
+{{- $orgSpec := $org.spec | default dict }}
+{{- $orgStatus := $org.status | default dict }}
+{{- $orgAws := merge (dict) ($orgSpec.aws | default dict) ($orgStatus.aws | default dict) }}
+{{- $orgZitadel := merge (dict) ($orgSpec.zitadel | default dict) ($orgStatus.zitadel | default dict) }}
+{{- $orgGithub := merge (dict) ($orgSpec.github | default dict) ($orgStatus.github | default dict) }}
+{{- $orgDefaults := $orgSpec.defaults | default dict }}
+{{- $orgDefaultGithub := $orgDefaults.github | default dict }}
+
+{{- $aws := $spec.aws | default dict }}
+{{- $zitadel := $spec.zitadel | default dict }}
+{{- $github := $spec.github | default dict }}
+
+{{- $awsEnabled := true }}
+{{- if hasKey $orgAws "enabled" }}{{- $awsEnabled = $orgAws.enabled }}{{- end }}
+{{- if hasKey $aws "enabled" }}{{- $awsEnabled = $aws.enabled }}{{- end }}
+
+{{- $zitadelEnabled := true }}
+{{- if hasKey $orgZitadel "enabled" }}{{- $zitadelEnabled = $orgZitadel.enabled }}{{- end }}
+{{- if hasKey $zitadel "enabled" }}{{- $zitadelEnabled = $zitadel.enabled }}{{- end }}
+
+{{- $githubEnabled := true }}
+{{- if hasKey $orgGithub "enabled" }}{{- $githubEnabled = $orgGithub.enabled }}{{- end }}
+{{- if hasKey $github "enabled" }}{{- $githubEnabled = $github.enabled }}{{- end }}
+
+{{- $displayName := $spec.displayName | default (printf "%s %s" $spec.firstName $spec.lastName) }}
+{{- $awsPC := $aws.providerConfigRef | default ($orgAws.providerConfigRef | default dict) }}
+{{- $zitadelPC := $zitadel.providerConfigRef | default ($orgZitadel.providerConfigRef | default dict) }}
+{{- $githubPC := $github.providerConfigRef | default ($orgGithub.providerConfigRef | default dict) }}
+
+{{- $awsGroupIds := $aws.groupIds | default dict }}
+{{- $githubTeamIds := $github.teamIds | default dict }}
+{{- $teamBindings := list }}
+{{- $roleKeys := list }}
+
+{{- range $teamName := ($spec.teams | default list) }}
+  {{- $team := dict }}
+  {{- range ((get $extra (printf "team-%s" $teamName) | default dict).items | default list) }}
+    {{- $resource := . }}
+    {{- if hasKey $resource "resource" }}{{- $resource = $resource.resource | default dict }}{{- end }}
+    {{- $team = $resource }}
+  {{- end }}
+  {{- $teamStatus := $team.status | default dict }}
+  {{- $teamAws := $teamStatus.aws | default dict }}
+  {{- $teamGithub := $teamStatus.github | default dict }}
+  {{- $teamZitadel := $teamStatus.zitadel | default dict }}
+
+  {{- $group := dict }}
+  {{- range ((get $extra (printf "aws-group-%s" $teamName) | default dict).items | default list) }}
+    {{- $resource := . }}
+    {{- if hasKey $resource "resource" }}{{- $resource = $resource.resource | default dict }}{{- end }}
+    {{- $group = $resource }}
+  {{- end }}
+  {{- $groupAt := (($group.status | default dict).atProvider | default dict) }}
+
+  {{- $groupId := index $awsGroupIds $teamName | default "" }}
+  {{- if eq $groupId "" }}{{- $groupId = $teamAws.groupId | default "" }}{{- end }}
+  {{- if eq $groupId "" }}{{- $groupId = coalesce $groupAt.id $groupAt.groupId "" }}{{- end }}
+
+  {{- $githubTeamId := index $githubTeamIds $teamName | default "" }}
+  {{- if eq $githubTeamId "" }}{{- $githubTeamId = $teamGithub.teamId | default "" }}{{- end }}
+  {{- if eq $githubTeamId "" }}{{- $githubTeamId = $teamGithub.slug | default $teamName }}{{- end }}
+
+  {{- $roleKey := $teamZitadel.roleKey | default $teamName }}
+  {{- $roleKeys = append $roleKeys $roleKey }}
+
+  {{- $teamBindings = append $teamBindings (dict
+    "name" $teamName
+    "awsGroupId" $groupId
+    "githubTeamId" $githubTeamId
+    "zitadelRoleKey" $roleKey
+  ) }}
+{{- end }}
+
+{{- if $zitadel.roles }}
+  {{- $roleKeys = $zitadel.roles }}
+{{- end }}
+
+{{- $defaultLabels := dict
+  "hops.ops.com.ai/managed" "true"
+  "hops.ops.com.ai/user" $name
+}}
+{{- if $spec.organizationRef }}
+  {{- $defaultLabels = set $defaultLabels "hops.ops.com.ai/organization" $spec.organizationRef.name }}
+{{- end }}
+
+{{- $state := dict
+  "name" $name
+  "namespace" $namespace
+  "enabled" $enabled
+  "email" $spec.email
+  "firstName" $spec.firstName
+  "lastName" $spec.lastName
+  "displayName" $displayName
+  "githubUsername" ($spec.githubUsername | default "")
+  "teams" ($spec.teams | default list)
+  "teamBindings" $teamBindings
+  "roleKeys" $roleKeys
+  "managementPolicies" ($spec.managementPolicies | default (list "*"))
+  "labels" (merge (dict) $defaultLabels ($spec.labels | default dict))
+  "aws" (dict
+    "enabled" $awsEnabled
+    "username" ($aws.username | default $spec.email)
+    "userExternalName" ($aws.userExternalName | default "")
+    "region" ($aws.region | default ($orgAws.region | default ""))
+    "identityStoreId" ($aws.identityStoreId | default ($orgAws.identityStoreId | default ""))
+    "resourceName" (printf "%s-aws-user" $name)
+    "providerConfigRef" (dict
+      "name" ($awsPC.name | default "default")
+      "kind" ($awsPC.kind | default "ProviderConfig")
+    )
+  )
+  "zitadel" (dict
+    "enabled" $zitadelEnabled
+    "userName" ($zitadel.userName | default $spec.email)
+    "humanUserId" ($zitadel.humanUserId | default "")
+    "orgId" ($zitadel.orgId | default ($orgZitadel.orgId | default ""))
+    "projectId" ($zitadel.projectId | default ($orgZitadel.projectId | default ""))
+    "isEmailVerified" (ternary false true (and (hasKey $zitadel "isEmailVerified") (not $zitadel.isEmailVerified)))
+    "resourceName" (printf "%s-zitadel-user" $name)
+    "providerConfigRef" (dict
+      "name" ($zitadelPC.name | default "default")
+      "kind" ($zitadelPC.kind | default "ProviderConfig")
+    )
+  )
+  "github" (dict
+    "enabled" $githubEnabled
+    "membershipRole" ($github.membershipRole | default ($orgDefaultGithub.membershipRole | default "member"))
+    "teamRole" ($github.teamRole | default ($orgDefaultGithub.teamRole | default "member"))
+    "resourceName" (printf "%s-github-membership" $name)
+    "providerConfigRef" (dict
+      "name" ($githubPC.name | default "default")
+      "kind" ($githubPC.kind | default "ProviderConfig")
+    )
+  )
+  "observed" (dict)
+  "status" (dict)
+}}

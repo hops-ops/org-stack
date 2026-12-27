@@ -1,0 +1,27 @@
+# code: language=yaml
+
+{{- if and $state.aws.enabled (ne $state.aws.identityStoreId "") (ne $state.aws.region "") }}
+---
+apiVersion: identitystore.aws.m.upbound.io/v1beta1
+kind: Group
+metadata:
+  name: {{ $state.aws.resourceName }}
+  annotations:
+    {{ setResourceNameAnnotation "aws-group" }}
+    {{- if $state.aws.groupExternalName }}
+    crossplane.io/external-name: {{ $state.aws.groupExternalName | quote }}
+    {{- end }}
+  labels: {{ $state.labels | toJson }}
+spec:
+  managementPolicies: {{ $state.managementPolicies | toJson }}
+  forProvider:
+    identityStoreId: {{ $state.aws.identityStoreId | quote }}
+    displayName: {{ $state.aws.groupName | quote }}
+    region: {{ $state.aws.region | quote }}
+    {{- if $state.description }}
+    description: {{ $state.description | quote }}
+    {{- end }}
+  providerConfigRef:
+    name: {{ $state.aws.providerConfigRef.name | quote }}
+    kind: {{ $state.aws.providerConfigRef.kind | quote }}
+{{- end }}

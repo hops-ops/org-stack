@@ -1,0 +1,42 @@
+apiVersion: hops.ops.com.ai/v1alpha1
+kind: Team
+metadata:
+  name: platform-sre
+  namespace: default
+spec:
+  organizationRef:
+    name: hops
+  displayName: Platform SRE
+  description: Nested platform reliability team
+  parentTeam: platform
+  parentTeamId: platform
+  aws:
+    enabled: true
+    region: us-east-2
+    identityStoreId: d-1234567890
+    instanceArn: arn:aws:sso:::instance/ssoins-1234567890abcdef
+    providerConfigRef:
+      name: aws-identity
+      kind: ProviderConfig
+    permissionSetAssignments:
+      - permissionSetArn: arn:aws:sso:::permissionSet/ssoins-1234567890abcdef/ps-sre
+        accountIds:
+          - "210987654321"
+  github:
+    enabled: true
+    name: platform-sre
+    privacy: closed
+    providerConfigRef:
+      name: github
+      kind: ProviderConfig
+    repositories:
+      - name: org-stack
+        permission: maintain
+  zitadel:
+    enabled: true
+    orgId: "373268222482392664"
+    projectId: "373410628280264299"
+    roleKey: platform-sre
+    providerConfigRef:
+      name: zitadel
+      kind: ProviderConfig

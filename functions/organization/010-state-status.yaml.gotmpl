@@ -1,0 +1,14 @@
+# code: language=yaml
+#
+# Organization is ready when every enabled binding has the identifiers Teams
+# and Users need. No composed resources are observed.
+#
+
+{{- $awsReady := or (not $state.aws.enabled) (and (ne $state.aws.identityStoreId "") (ne $state.aws.instanceArn "") (ne $state.aws.region "")) }}
+{{- $zitadelReady := or (not $state.zitadel.enabled) (and (ne $state.zitadel.orgId "") (ne $state.zitadel.projectId "")) }}
+{{- $githubReady := or (not $state.github.enabled) (ne $state.github.orgName "") }}
+
+{{- $state = set $state "status" (dict
+  "ready" (and $awsReady $zitadelReady $githubReady)
+  "displayName" $state.displayName
+) }}
